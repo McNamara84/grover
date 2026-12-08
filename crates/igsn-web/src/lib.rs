@@ -6,14 +6,17 @@ use leptos_router::{
 
 mod changelog;
 mod footer;
+mod header;
 
 use changelog::ChangelogPage;
 use footer::Footer;
+use header::Header;
 
 #[component]
 pub fn App() -> impl IntoView {
     view! {
         <Router>
+            <Header/>
             <main>
                 <Routes fallback=|| page_notice("Page not found.")>
                     <Route path=StaticSegment("") view=HomePage/>
