@@ -11,6 +11,7 @@ COPY crates/igsn-web/Cargo.toml crates/igsn-web/Cargo.toml
 RUN cargo fetch --locked
 COPY crates/igsn-web/src crates/igsn-web/src
 COPY crates/igsn-web/style crates/igsn-web/style
+COPY crates/igsn-web/public crates/igsn-web/public
 RUN cargo leptos build --release --cargo-locked
 
 FROM debian:trixie-slim AS runtime

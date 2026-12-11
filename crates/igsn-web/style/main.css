@@ -1,3 +1,10 @@
+@font-face {
+    font-family: "Instrument Sans";
+    src: url("/fonts/instrument-sans.ttf") format("truetype");
+    font-weight: 400 700;
+    font-display: swap;
+}
+
 :root {
     color: #203834;
     background: #f7f9f6;
@@ -16,6 +23,189 @@ main {
     flex: 1;
     display: flex;
     flex-direction: column;
+}
+
+.site-header {
+    --gfz-blue: #1a3e74;
+    --header-gap: 40px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px var(--header-gap);
+    padding: 12px max(32px, calc((100% - 2940px) / 2));
+    background: var(--gfz-blue);
+    color: white;
+    font: 500 0.875rem/1.25rem "Instrument Sans", system-ui, sans-serif;
+}
+
+.site-header a,
+.header-actions button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.site-header a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.site-header a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.header-gfz picture,
+.header-gfz img,
+.header-services img {
+    display: block;
+}
+
+.header-gfz img {
+    height: 36px;
+    width: auto;
+}
+
+.header-brand,
+.header-end,
+.header-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    max-width: 100%;
+}
+
+.header-brand {
+    flex: 1 1 auto;
+    gap: 4px 12px;
+}
+
+.header-home {
+    font-size: 1.375rem;
+    line-height: 1.75rem;
+    font-weight: 700;
+}
+
+.header-subtitle {
+    color: rgb(255 255 255 / 80%);
+    font-weight: 400;
+}
+
+.header-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background: #e8eef6;
+    color: var(--gfz-blue);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+}
+
+.header-end {
+    gap: 4px var(--header-gap);
+}
+
+.header-actions {
+    gap: 4px 24px;
+}
+
+.header-actions button {
+    justify-content: flex-end;
+    min-width: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    opacity: 1;
+}
+
+.header-services {
+    width: 198.354px;
+    max-width: 100%;
+}
+
+/* Preserve the clear space inside the Data Services logo frame in Figma. */
+.header-services img {
+    width: 96.18%;
+    height: auto;
+    margin-inline-start: 1.98%;
+}
+
+.header-icon {
+    display: none;
+}
+
+@media (width < 70rem) {
+    .site-header {
+        --header-gap: 24px;
+        padding: 8px 20px;
+    }
+
+    .header-gfz img {
+        height: 32px;
+    }
+
+    .header-subtitle {
+        display: none;
+    }
+
+    .header-services {
+        width: 158.683px;
+    }
+}
+
+@media (width < 44rem) {
+    .site-header {
+        --header-gap: 12px;
+        padding-inline: 16px;
+    }
+
+    .header-end {
+        flex: 1 1 auto;
+        justify-content: space-between;
+    }
+
+    .header-actions {
+        gap: 4px;
+    }
+
+    .header-actions a,
+    .header-actions button {
+        min-width: 44px;
+        justify-content: center;
+    }
+
+    .header-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .header-icon,
+    .header-icon svg {
+        display: block;
+    }
+
+    .header-icon svg {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    .header-status {
+        padding: 0.25rem;
+    }
+
+    .header-status svg {
+        width: 1rem;
+        height: 1rem;
+    }
 }
 
 .page-notice {

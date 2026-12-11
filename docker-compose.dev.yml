@@ -27,6 +27,9 @@ services:
         - action: sync
           path: ./crates/igsn-web/style
           target: /workspace/crates/igsn-web/style
+        - action: sync
+          path: ./crates/igsn-web/public
+          target: /workspace/crates/igsn-web/public
         - action: rebuild
           path: ./Cargo.toml
         - action: rebuild

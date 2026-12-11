@@ -1,4 +1,5 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { bounds } from './bounds';
 
 const currentVersion = 'v0.1.0dev';
 const footerLinks = [
@@ -11,13 +12,6 @@ const footerLinks = [
   ['GFZ on Bluesky', 'https://bsky.app/profile/gfz.bsky.social'],
   ['GFZ on LinkedIn', 'https://de.linkedin.com/company/gfz-helmholtz-zentrum-fuer-geoforschung'],
 ] as const;
-
-async function bounds(locator: Locator) {
-  return locator.evaluate(element => {
-    const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
-    return { left, right, top, bottom, width, height };
-  });
-}
 
 test.describe('shared footer without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
@@ -55,6 +49,7 @@ test.describe('shared footer without JavaScript', () => {
   test('exposes a visible keyboard focus indicator in reading order', async ({ page }) => {
     await page.goto('/');
     const footer = page.getByRole('contentinfo');
+    await page.getByRole('banner').getByRole('link', { name: 'GFZ Data Services' }).focus();
     for (const [name] of footerLinks) {
       await page.keyboard.press('Tab');
       const link = footer.getByRole('link', { name, exact: true });
