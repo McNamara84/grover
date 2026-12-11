@@ -19,6 +19,8 @@ Researchers will enter shared project metadata once in the browser and download 
 
 The first development milestone is a working home page. The Rust workspace currently contains `crates/igsn-web`. Its Axum server runs on Tokio, renders the page with Leptos and serves the WebAssembly bundle that hydrates it in the browser. The application is stateless.
 
+The shared header links to the GROVER home page, GFZ and GFZ Data Services. During the closed alpha, Feedback opens a new GitHub issue. Help is currently disabled. [Header design in Figma](https://www.figma.com/design/uFt8cKD5bh29vxCkhX3JD8/GROVER?node-id=83-1054)
+
 The version link in the shared footer opens `/changelog`. To document a new version, prepend a release to the list in [changelog.rs](crates/igsn-web/src/changelog.rs). Its version becomes the footer label. Leave the publication date unset while the release is in development.
 
 ## Local development
@@ -33,7 +35,7 @@ docker compose -f docker-compose.dev.yml up --build --watch
 
 The first start downloads the toolchain and compiles both the server and browser bundle. Once the logs show `Serving GROVER`, open [the local home page](http://localhost:3000/).
 
-Keep the command running while editing. Compose syncs changes under `crates/igsn-web/src` and `crates/igsn-web/style`. Leptos rebuilds the affected code and reloads the browser using port 3001. Both ports are bound to the loopback interface. Changes to the Cargo manifests, lockfile, development Dockerfile or `cargo-leptos` installer rebuild the image. A Docker volume caches compiled artifacts between starts.
+Keep the command running while editing. Compose syncs the `src`, `style` and `public` directories under `crates/igsn-web`. Leptos rebuilds the affected code and reloads the browser using port 3001. Both ports are bound to the loopback interface. Changes to the Cargo manifests, lockfile, development Dockerfile or `cargo-leptos` installer rebuild the image. A Docker volume caches compiled artifacts between starts.
 
 To follow the server logs from another terminal, run
 
@@ -81,7 +83,7 @@ Before launching browsers, CI checks the Playwright configuration and test files
 docker compose -f docker-compose.dev.yml run --rm --no-deps --build --entrypoint npm e2e run check
 ```
 
-Playwright checks the home page notice, all eight footer links and keyboard navigation with JavaScript disabled. It also checks desktop and mobile layouts, follows the version link after hydration and exercises Back, Forward and reload on the changelog. The following command builds the test image, starts the web service if needed and waits for it to serve HTTP before opening a browser.
+Playwright checks the home page notice, header and footer links, and keyboard navigation with JavaScript disabled. Header layout checks cover ultrawide desktops through 320 px phones, including enlarged text and the locally served logos and font. After hydration, the suite follows the version and home links and exercises Back, Forward and reload. The following command builds the test image, starts the web service if needed and waits for it to serve HTTP before opening a browser.
 
 ```sh
 docker compose -f docker-compose.dev.yml run --rm --build e2e --project=chromium

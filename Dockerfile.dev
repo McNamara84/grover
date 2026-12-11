@@ -17,4 +17,5 @@ COPY .gitignore ./
 COPY scripts/coverage.py scripts/coverage.py
 COPY crates/igsn-web/src crates/igsn-web/src
 COPY crates/igsn-web/style crates/igsn-web/style
+COPY crates/igsn-web/public crates/igsn-web/public
 CMD ["cargo", "leptos", "watch", "--cargo-locked"]

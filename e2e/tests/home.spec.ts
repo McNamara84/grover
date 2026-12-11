@@ -21,6 +21,7 @@ test.describe('server-rendered pages', () => {
     const backLink = page.getByRole('main').getByRole('link', { name: 'Back to GROVER', exact: true });
     await expect(backLink).toHaveAttribute('href', '/');
     await expect(backLink).toBeInViewport();
+    await page.getByRole('banner').getByRole('link', { name: 'GFZ Data Services' }).focus();
     await page.keyboard.press('Tab');
     await expect(backLink).toBeFocused();
     await expect(backLink).toHaveCSS('outline-style', 'solid');
@@ -28,6 +29,31 @@ test.describe('server-rendered pages', () => {
     await expect(page).toHaveURL('/');
     await expect(page.getByRole('main').getByRole('paragraph')).toHaveText(notice);
   });
+});
+
+// This suite also runs against the packaged release image in CI.
+test('loads the local header artwork and font when the viewport changes', async ({ page, baseURL }) => {
+  const origin = new URL('/', baseURL).origin;
+  const assets = new Map<string, string>();
+  page.on('response', response => {
+    const url = new URL(response.url());
+    if (response.ok() && url.origin === origin) {
+      assets.set(url.pathname, response.headers()['content-type']);
+    }
+  });
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const logo = page.getByRole('banner').getByRole('img', { name: 'GFZ Helmholtz Centre for Geosciences' });
+  const selectedLogo = () => logo.evaluate(element => new URL((element as HTMLImageElement).currentSrc).pathname);
+  await expect.poll(selectedLogo).toBe('/brand/gfz-en.svg');
+  await page.setViewportSize({ width: 820, height: 800 });
+  await expect.poll(selectedLogo).toBe('/brand/gfz-small.svg');
+  await logo.evaluate(element => (element as HTMLImageElement).decode());
+  for (const name of ['gfz-en', 'gfz-small', 'gfz-data-services']) {
+    expect(assets.get(`/brand/${name}.svg`)).toBe('image/svg+xml');
+  }
+  expect(assets.get('/fonts/instrument-sans.ttf')).toBe('font/ttf');
 });
 
 test('hydrates the page and handles browser history', async ({ page }) => {
@@ -80,12 +106,14 @@ test('hydrates the page and handles browser history', async ({ page }) => {
   await expect(paragraph).toHaveText(notice);
 
   const footer = page.getByRole('contentinfo');
+  const banner = page.getByRole('banner');
   const heading = page.getByRole('heading', { name: 'Release notes for GROVER' });
   await page.evaluate(() => performance.mark('before-changelog-click'));
   await footer.getByRole('link', { name: /changelog$/ }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(heading).toBeVisible();
   await expect(footer).toHaveCount(1);
+  await expect(banner).toHaveCount(1);
   // A full document navigation would discard this mark.
   expect(await page.evaluate(() => performance.getEntriesByName('before-changelog-click').length)).toBe(1);
 
@@ -102,9 +130,20 @@ test('hydrates the page and handles browser history', async ({ page }) => {
   expect(await page.evaluate(() => performance.getEntriesByName('before-changelog-click').length)).toBe(1);
   await page.goBack();
   await expect(heading).toBeVisible();
+  await banner.getByRole('link', { name: 'GROVER home' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(paragraph).toHaveText(notice);
+  expect(await page.evaluate(() => performance.getEntriesByName('before-changelog-click').length)).toBe(1);
+  await page.goBack();
+  await expect(heading).toBeVisible();
+  await page.goForward();
+  await expect(paragraph).toHaveText(notice);
+  await page.goBack();
+  await expect(heading).toBeVisible();
   await page.reload();
   await page.waitForFunction(() => performance.getEntriesByName('grover-history-ready').length > 0);
   await expect(heading).toBeVisible();
   await expect(footer).toHaveCount(1);
+  await expect(banner).toHaveCount(1);
   expect(errors).toEqual([]);
 });
