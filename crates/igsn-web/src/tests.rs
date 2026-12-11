@@ -30,7 +30,8 @@ async fn home_serves_the_development_notice_in_the_initial_html() {
 #[tokio::test]
 async fn changelog_serves_the_current_release_in_the_initial_html() {
     let html = initial_html("/changelog", StatusCode::OK).await;
-    let (main, _) = html.split_once("</main>").unwrap();
+    let (_, after_header) = html.split_once("<main>").unwrap();
+    let (main, _) = after_header.split_once("</main>").unwrap();
     let (navigation, _) = main
         .split_once("<h1>Release notes for GROVER</h1>")
         .unwrap();
@@ -40,6 +41,61 @@ async fn changelog_serves_the_current_release_in_the_initial_html() {
     assert!(main.contains("Unreleased"));
     assert!(main.contains("Added"));
     assert!(main.contains("Open the release notes from the version link in the footer"));
+    assert!(main.contains("open a feedback issue on GitHub"));
+}
+
+#[tokio::test]
+async fn every_page_serves_the_same_header_before_main() {
+    let mut headers = Vec::new();
+    for (path, status) in [
+        ("/", StatusCode::OK),
+        ("/changelog", StatusCode::OK),
+        ("/missing-page", StatusCode::NOT_FOUND),
+    ] {
+        let html = initial_html(path, status).await;
+        assert_eq!(html.matches("<header").count(), 1);
+        let (before_main, _) = html.split_once("<main>").unwrap();
+        let (_, header) = before_main.split_once("<header").unwrap();
+        headers.push(header.split_once("</header>").unwrap().0.to_owned());
+    }
+    let header = &headers[0];
+    assert!(headers.iter().all(|other| other == header));
+    for href in [
+        "https://www.gfz.de/en/",
+        "/",
+        "https://github.com/McNamara84/grover/issues/new",
+        "https://dataservices.gfz.de/",
+    ] {
+        assert!(header.contains(&format!(r#"href="{href}""#)));
+    }
+    assert_eq!(header.matches("href=").count(), 4);
+    assert!(header.contains(r#"type="button" disabled"#));
+    assert!(header.contains("Closed Alpha"));
+}
+
+#[tokio::test]
+async fn the_static_file_handler_serves_the_header_artwork_and_font() {
+    let options = LeptosOptions::builder()
+        .output_name("grover")
+        .site_root(concat!(env!("CARGO_MANIFEST_DIR"), "/public"))
+        .build();
+    let app = router(options);
+    for (path, content_type) in [
+        ("/brand/gfz-en.svg", "image/svg+xml"),
+        ("/brand/gfz-small.svg", "image/svg+xml"),
+        ("/brand/gfz-data-services.svg", "image/svg+xml"),
+        ("/fonts/instrument-sans.ttf", "font/ttf"),
+    ] {
+        let response = app
+            .clone()
+            .oneshot(Request::get(path).body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK, "{path}");
+        assert_eq!(response.headers()[header::CONTENT_TYPE], content_type);
+        let body = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+        assert!(!body.is_empty(), "{path}");
+    }
 }
 
 #[tokio::test]

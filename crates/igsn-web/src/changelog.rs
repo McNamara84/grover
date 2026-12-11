@@ -20,10 +20,16 @@ struct Release {
 const RELEASES: &[Release] = &[Release {
     version: "v0.1.0dev",
     published: None,
-    changes: &[Change {
-        category: "Added",
-        description: "Open the release notes from the version link in the footer and return home with “Back to GROVER”.",
-    }],
+    changes: &[
+        Change {
+            category: "Added",
+            description: "Use the new GFZ header on desktop or mobile to return to GROVER, visit GFZ and GFZ Data Services, or open a feedback issue on GitHub.",
+        },
+        Change {
+            category: "Added",
+            description: "Open the release notes from the version link in the footer and return home with “Back to GROVER”.",
+        },
+    ],
 }];
 
 pub(super) const CURRENT_VERSION: &str = RELEASES[0].version;
