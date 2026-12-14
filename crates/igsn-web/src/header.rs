@@ -4,7 +4,7 @@ use leptos::prelude::*;
 pub(super) fn Header() -> impl IntoView {
     view! {
         <header class="site-header">
-            <a class="header-gfz" href="https://www.gfz.de/en/">
+            <a class="header-gfz" href="https://www.gfz.de/en/" target="_blank" rel="noopener">
                 <picture>
                     <source media="(min-width: 70rem)" srcset="/brand/gfz-en.svg"/>
                     <img src="/brand/gfz-small.svg" alt="GFZ Helmholtz Centre for Geosciences"/>
@@ -22,11 +22,11 @@ pub(super) fn Header() -> impl IntoView {
                     <button type="button" disabled>
                         <HeaderLabel text="Help" icon=include_str!("icons/question-circle.svg")/>
                     </button>
-                    <a href="https://github.com/McNamara84/grover/issues/new">
+                    <a href="https://github.com/McNamara84/grover/issues/new" target="_blank" rel="noopener">
                         <HeaderLabel text="Feedback" icon=include_str!("icons/chat-left-text.svg")/>
                     </a>
                 </nav>
-                <a class="header-services" href="https://dataservices.gfz.de/">
+                <a class="header-services" href="https://dataservices.gfz.de/" target="_blank" rel="noopener">
                     <img src="/brand/gfz-data-services.svg" alt="GFZ Data Services"/>
                 </a>
             </div>

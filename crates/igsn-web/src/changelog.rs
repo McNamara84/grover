@@ -27,12 +27,18 @@ const RELEASES: &[Release] = &[Release {
         },
         Change {
             category: "Added",
-            description: "Open the release notes from the version link in the footer and return home with “Back to GROVER”.",
+            description: "Open the release notes from the version button in the footer while staying on the current page.",
+        },
+        Change {
+            category: "Improved",
+            description: "External links in the header and footer open in a new tab.",
         },
     ],
 }];
 
 pub(super) const CURRENT_VERSION: &str = RELEASES[0].version;
+pub(super) const CHANGELOG_DIALOG_ID: &str = "changelog-dialog";
+const CHANGELOG_TITLE: &str = "Release notes for GROVER";
 
 #[component]
 pub(super) fn ChangelogPage() -> impl IntoView {
@@ -42,12 +48,35 @@ pub(super) fn ChangelogPage() -> impl IntoView {
                 <a class="changelog-back" href="/">
                     <span aria-hidden="true">"←"</span>"Back to GROVER"
                 </a>
-                <h1>"Release notes for GROVER"</h1>
-                <ol class="release-list" role="list">
-                    {RELEASES.iter().map(release_entry).collect_view()}
-                </ol>
+                <h1>{CHANGELOG_TITLE}</h1>
+                <ReleaseList/>
             </div>
         </article>
+    }
+}
+
+#[component]
+pub(super) fn ChangelogDialog() -> impl IntoView {
+    view! {
+        <dialog id=CHANGELOG_DIALOG_ID class="changelog changelog-dialog" aria-labelledby="changelog-dialog-title">
+            <div class="changelog-dialog-header">
+                <h1 id="changelog-dialog-title">{CHANGELOG_TITLE}</h1>
+                <button class="changelog-close" type="button" commandfor=CHANGELOG_DIALOG_ID
+                    command="close" autofocus>
+                    "Close"
+                </button>
+            </div>
+            <ReleaseList/>
+        </dialog>
+    }
+}
+
+#[component]
+fn ReleaseList() -> impl IntoView {
+    view! {
+        <ol class="release-list" role="list">
+            {RELEASES.iter().map(release_entry).collect_view()}
+        </ol>
     }
 }
 
