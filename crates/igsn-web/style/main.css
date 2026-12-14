@@ -6,8 +6,9 @@
 }
 
 :root {
+    --page-background: #f7f9f6;
     color: #203834;
-    background: #f7f9f6;
+    background: var(--page-background);
     font-family: "Source Sans 3", system-ui, sans-serif;
 }
 
@@ -250,15 +251,20 @@ main {
     overflow-wrap: anywhere;
 }
 
-.footer-info a {
+.footer-info :is(a, button) {
     position: relative;
-    padding-block: 0.75rem;
+    padding: 0.75rem 0;
+    border: 0;
+    background: transparent;
     color: inherit;
-    text-decoration: none;
+    font: inherit;
     line-height: 1.25;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
 }
 
-.footer-info a + a::before {
+.footer-info > * + *::before {
     content: "";
     position: absolute;
     inset-inline-start: -1rem;
@@ -268,7 +274,7 @@ main {
     transform: translateY(-50%);
 }
 
-.footer-info a:hover {
+.footer-info :is(a, button):hover {
     text-decoration: underline;
     text-underline-offset: 0.2em;
 }
@@ -301,7 +307,9 @@ main {
 }
 
 .site-footer a:focus-visible,
-.changelog-back:focus-visible {
+.footer-info button:focus-visible,
+.changelog-back:focus-visible,
+.changelog-close:focus-visible {
     outline: 2px solid #306454;
     outline-offset: 3px;
 }
@@ -326,35 +334,75 @@ main {
     padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 3vw, 2rem) 4rem;
 }
 
-.changelog-back {
+.changelog-dialog {
+    box-sizing: border-box;
+    inline-size: min(58rem, calc(100% - 2rem));
+    max-block-size: calc(100dvh - 2rem);
+    padding: clamp(1rem, 3vw, 2rem);
+    border: 1px solid var(--changelog-divider);
+    border-radius: 0.75rem;
+    background: var(--page-background);
+    color: inherit;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.changelog-dialog::backdrop {
+    background: rgb(32 56 52 / 55%);
+}
+
+.changelog-dialog-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.changelog-back,
+.changelog-close {
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
     min-height: 2.75rem;
-    margin-bottom: 1.25rem;
     padding: 0.5rem 1rem;
     border: 1px solid #789184;
     border-radius: 2rem;
     background: white;
     color: #306454;
+    font-family: inherit;
     font-size: 0.9375rem;
     font-weight: 600;
     text-decoration: none;
 }
 
-.changelog-back:hover {
+.changelog-back {
+    margin-bottom: 1.25rem;
+}
+
+.changelog-close {
+    cursor: pointer;
+}
+
+.changelog-back:hover,
+.changelog-close:hover {
     border-color: currentColor;
     background: #e0f0e5;
 }
 
 .changelog h1 {
-    margin: 0 0 2rem;
-    padding-bottom: 1.25rem;
-    border-bottom: 1px solid var(--changelog-divider);
+    margin: 0;
     font-size: clamp(1.65rem, 3vw, 2rem);
     line-height: 1.25;
     font-weight: 400;
+}
+
+.changelog-content h1,
+.changelog-dialog-header {
+    margin-bottom: 2rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--changelog-divider);
 }
 
 .release-list {
@@ -412,7 +460,7 @@ main {
 
 .release-changes li {
     display: grid;
-    grid-template-columns: 4.75rem minmax(0, 1fr);
+    grid-template-columns: min(4.75rem, 35%) minmax(0, 1fr);
     align-items: baseline;
     gap: 0.625rem;
     line-height: 1.5;
@@ -455,7 +503,7 @@ main {
         column-gap: 1.5rem;
     }
 
-    .footer-info a + a::before {
+    .footer-info > * + *::before {
         display: none;
     }
 

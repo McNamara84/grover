@@ -25,7 +25,12 @@ test.describe('server-rendered header', () => {
       for (const [name, href] of destinations) {
         const link = header.getByRole('link', { name, exact: true });
         await expect(link).toHaveAttribute('href', href);
-        await expect(link).not.toHaveAttribute('target', '_blank');
+        if (href.startsWith('https://')) {
+          await expect(link).toHaveAttribute('target', '_blank');
+          await expect(link).toHaveAttribute('rel', 'noopener');
+        } else {
+          await expect(link).not.toHaveAttribute('target', '_blank');
+        }
         await page.keyboard.press('Tab');
         await expect(link).toBeFocused();
         await expect(link).toHaveCSS('outline-style', 'solid');
