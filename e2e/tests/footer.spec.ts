@@ -1,28 +1,21 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { bounds } from './bounds';
 
 const currentVersion = 'v0.1.0dev';
 const footerLinks = [
   ['Accessibility', 'https://www.gfz.de/erklaerung-zur-barrierefreiheit'],
   ['Data protection', 'https://gfz-data-services.gfz.de/about-us/data-protection'],
   ['Imprint', 'https://gfz-data-services.gfz.de/about-us/legal-notice'],
-  [`${currentVersion} changelog`, '/changelog'],
   ['GFZ on Instagram', 'https://www.instagram.com/gfz_potsdam/'],
   ['GFZ on YouTube', 'https://www.youtube.com/user/GFZvideos'],
   ['GFZ on Bluesky', 'https://bsky.app/profile/gfz.bsky.social'],
   ['GFZ on LinkedIn', 'https://de.linkedin.com/company/gfz-helmholtz-zentrum-fuer-geoforschung'],
 ] as const;
 
-async function bounds(locator: Locator) {
-  return locator.evaluate(element => {
-    const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
-    return { left, right, top, bottom, width, height };
-  });
-}
-
 test.describe('shared footer without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('names all eight destinations and opens the current release notes', async ({ page }) => {
+  test('opens the external links in new tabs and the release notes in a dialog', async ({ page }) => {
     await page.goto('/');
     const footer = page.getByRole('contentinfo');
     const links = footer.getByRole('link');
@@ -31,40 +24,48 @@ test.describe('shared footer without JavaScript', () => {
       const link = links.nth(index);
       await expect(link).toHaveAccessibleName(name);
       await expect(link).toHaveAttribute('href', href);
-      await expect(link).not.toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', 'noopener');
     }
     const information = footer.getByRole('navigation', { name: 'Site information' });
     const social = footer.getByRole('navigation', { name: 'GFZ social media' });
-    await expect(information.getByRole('link')).toHaveCount(4);
+    await expect(information.getByRole('link')).toHaveCount(3);
     await expect(social.locator('a > svg[aria-hidden="true"]')).toHaveCount(4);
 
-    const version = information.getByRole('link', { name: `${currentVersion} changelog` });
-    await version.click();
-    await expect(page).toHaveURL(/\/changelog$/);
-    const main = page.getByRole('main');
-    await expect(main.getByRole('heading', { level: 1 })).toHaveText('Release notes for GROVER');
-    const currentRelease = main.getByRole('listitem').first();
+    const version = information.getByRole('button', { name: `${currentVersion} changelog` });
+    const dialog = page.getByRole('dialog', { name: 'Release notes for GROVER' });
+    await expect(dialog).toBeHidden();
+    await version.focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
+    await expect(page).toHaveURL('/');
+    const currentRelease = dialog.getByRole('listitem').first();
     const heading = currentRelease.getByRole('heading', { level: 2 });
     await expect(heading.getByText(currentVersion, { exact: true })).toBeVisible();
     await expect(heading.getByText('Unreleased')).toBeVisible();
-    const change = currentRelease.getByRole('listitem').filter({ hasText: 'Open the release notes from the version link' });
+    const change = currentRelease.getByRole('listitem').filter({ hasText: 'Open the release notes from the version button' });
     await expect(change.getByText('Added', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(version).toBeFocused();
     await expect(footer).toHaveCount(1);
   });
 
   test('exposes a visible keyboard focus indicator in reading order', async ({ page }) => {
     await page.goto('/');
     const footer = page.getByRole('contentinfo');
-    for (const [name] of footerLinks) {
+    await page.getByRole('banner').getByRole('link', { name: 'GFZ Data Services' }).focus();
+    const controls = footer.getByRole('link').or(footer.getByRole('button'));
+    for (const control of await controls.all()) {
       await page.keyboard.press('Tab');
-      const link = footer.getByRole('link', { name, exact: true });
-      await expect(link).toBeFocused();
-      await expect(link).toHaveCSS('outline-style', 'solid');
+      await expect(control).toBeFocused();
+      await expect(control).toHaveCSS('outline-style', 'solid');
     }
   });
 });
 
-test('the changelog uses the home page text and background colors', async ({ page }) => {
+test('the changelog dialog fits on a narrow screen and uses the home page colors', async ({ page }) => {
   function readingColors(element: Element) {
     const text = getComputedStyle(element).color;
     for (let surface: Element | null = element; surface; surface = surface.parentElement) {
@@ -76,11 +77,14 @@ test('the changelog uses the home page text and background colors', async ({ pag
     throw new Error('No page background found');
   }
 
+  await page.setViewportSize({ width: 320, height: 240 });
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
   const home = await page.getByRole('main').getByRole('paragraph').evaluate(readingColors);
-  await page.getByRole('contentinfo').getByRole('link', { name: /changelog$/ }).click();
-  const heading = page.getByRole('heading', { name: 'Release notes for GROVER' });
+  await page.getByRole('contentinfo').getByRole('button', { name: /changelog$/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Release notes for GROVER' });
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  const heading = dialog.getByRole('heading', { name: 'Release notes for GROVER' });
   expect(await heading.evaluate(readingColors)).toEqual(home);
 });
 
@@ -120,7 +124,7 @@ test('stacks both link groups below the release notes on a narrow screen', async
   const social = await bounds(footer.getByRole('navigation', { name: 'GFZ social media' }));
   expect(social.top).toBeGreaterThanOrEqual(information.bottom);
   const imprint = await bounds(footer.getByRole('link', { name: 'Imprint' }));
-  const version = await bounds(footer.getByRole('link', { name: /changelog$/ }));
+  const version = await bounds(footer.getByRole('button', { name: /changelog$/ }));
   expect(version.top).toBeCloseTo(imprint.top, 0);
   expect(version.left).toBeGreaterThan(imprint.right);
   expect(information.left).toBeGreaterThanOrEqual(0);
@@ -145,12 +149,12 @@ test('reflows both footer link groups at 320 px with 32 px text', async ({ page 
     const group = footer.getByRole('navigation', { name });
     expect.soft(await group.evaluate(element => element.scrollWidth), name).toBeLessThanOrEqual(availableWidth);
 
-    const links = group.getByRole('link');
-    const overflowingLinks = await links.evaluateAll(elements => elements
-      .filter(link => link.scrollWidth > link.clientWidth)
-      .map(link => link.getAttribute('aria-label') ?? link.textContent));
-    expect.soft(overflowingLinks, name).toEqual([]);
-    expect.soft((await bounds(links.last())).top, name).toBeGreaterThan((await bounds(links.first())).top);
+    const controls = group.getByRole('link').or(group.getByRole('button'));
+    const overflowingControls = await controls.evaluateAll(elements => elements
+      .filter(element => element.scrollWidth > element.clientWidth)
+      .map(element => element.getAttribute('aria-label') ?? element.textContent));
+    expect.soft(overflowingControls, name).toEqual([]);
+    expect.soft((await bounds(controls.last())).top, name).toBeGreaterThan((await bounds(controls.first())).top);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
