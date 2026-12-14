@@ -40,7 +40,7 @@ async fn changelog_serves_the_current_release_in_the_initial_html() {
     assert!(main.contains("v0.1.0dev"));
     assert!(main.contains("Unreleased"));
     assert!(main.contains("Added"));
-    assert!(main.contains("Open the release notes from the version link in the footer"));
+    assert!(main.contains("Open the release notes from the version button in the footer"));
     assert!(main.contains("open a feedback issue on GitHub"));
 }
 
@@ -113,7 +113,13 @@ async fn the_home_changelog_and_not_found_pages_share_one_footer_after_main() {
     let home_footer = footer(&home);
     assert_eq!(home_footer, footer(&changelog));
     assert_eq!(home_footer, footer(&missing));
-    assert!(home_footer.contains(r#"href="/changelog""#));
+    assert!(home_footer.contains(r#"commandfor="changelog-dialog""#));
+    assert!(home_footer.contains(r#"command="show-modal""#));
+    let (_, after_dialog) = home.split_once("<dialog").unwrap();
+    let (dialog, _) = after_dialog.split_once("</dialog>").unwrap();
+    assert!(dialog.contains(r#"id="changelog-dialog""#));
+    assert!(dialog.contains("Release notes for GROVER"));
+    assert!(dialog.contains("v0.1.0dev"));
 }
 
 #[tokio::test]

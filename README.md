@@ -19,9 +19,9 @@ Researchers will enter shared project metadata once in the browser and download 
 
 The first development milestone is a working home page. The Rust workspace currently contains `crates/igsn-web`. Its Axum server runs on Tokio, renders the page with Leptos and serves the WebAssembly bundle that hydrates it in the browser. The application is stateless.
 
-The shared header links to the GROVER home page, GFZ and GFZ Data Services. During the closed alpha, Feedback opens a new GitHub issue. Help is currently disabled. [Header design in Figma](https://www.figma.com/design/uFt8cKD5bh29vxCkhX3JD8/GROVER?node-id=83-1054)
+The shared header links to the GROVER home page, GFZ and GFZ Data Services. During the closed alpha, Feedback opens a new GitHub issue. External links in the header and footer open in a new tab. Help is currently disabled. [Header design in Figma](https://www.figma.com/design/uFt8cKD5bh29vxCkhX3JD8/GROVER?node-id=83-1054)
 
-The version link in the shared footer opens `/changelog`. To document a new version, prepend a release to the list in [changelog.rs](crates/igsn-web/src/changelog.rs). Its version becomes the footer label. Leave the publication date unset while the release is in development.
+The version button in the shared footer opens the release notes in a dialog. The `/changelog` page also serves the release notes directly. To document a new version, prepend a release to the list in [changelog.rs](crates/igsn-web/src/changelog.rs). Its version becomes the footer label. Leave the publication date unset while the release is in development.
 
 ## Local development
 
@@ -60,7 +60,7 @@ Each push to `dev` runs the Rust checks and the full Playwright suite. GitHub Ac
 3. Allow the workflow token to publish the package and update `deploy/stage`. After the first successful image publication, open the `grover` **package settings** on GitHub and set its visibility to **Public**. From the VM, use a Docker client with anonymous GHCR access to pull the exact `ghcr.io/mcnamara84/grover@sha256:…` reference shown in the workflow summary. [GHCR package visibility](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
 4. Once `deploy/stage` exists, add a Git stack called `grover-stage` in Portainer. Use repository `https://github.com/McNamara84/grover.git`, reference `refs/heads/deploy/stage` and Compose path `docker-compose.stage.yml`. Enable Git polling at the interval used by ERNIE. The Compose file on `dev` is the publishing template. [Portainer Git stacks](https://docs.portainer.io/user/docker/stacks/add)
 
-After polling, check that the container is healthy and its image reference matches the workflow digest. Open the home page and follow the footer link to `/changelog` from both the GFZ network and the VPN. Verify that the configured access rule denies access from an external connection with the VPN disconnected. [GROVER Stage](https://grover.rz-vm182.gfz.de/)
+After polling, check that the container is healthy and its image reference matches the workflow digest. Open the home page and use the footer version button to open the release notes from both the GFZ network and the VPN. Verify that the configured access rule denies access from an external connection with the VPN disconnected. [GROVER Stage](https://grover.rz-vm182.gfz.de/)
 
 For a rollback, pause polling on the GROVER stack. Create a temporary Git branch at the last deployment commit verified healthy on the VM, select its reference in Portainer and redeploy. After a fix passes on `dev`, switch the stack back to `refs/heads/deploy/stage`, restore polling and verify the running digest.
 
@@ -83,7 +83,7 @@ Before launching browsers, CI checks the Playwright configuration and test files
 docker compose -f docker-compose.dev.yml run --rm --no-deps --build --entrypoint npm e2e run check
 ```
 
-Playwright checks the home page notice, header and footer links, and keyboard navigation with JavaScript disabled. Header layout checks cover ultrawide desktops through 320 px phones, including enlarged text and the locally served logos and font. After hydration, the suite follows the version and home links and exercises Back, Forward and reload. The following command builds the test image, starts the web service if needed and waits for it to serve HTTP before opening a browser.
+Playwright checks the home page notice, header and footer links, and keyboard navigation with JavaScript disabled. Header layout checks cover ultrawide desktops through 320 px phones, including enlarged text and the locally served logos and font. After hydration, the suite checks that the changelog dialog preserves page inputs. It also follows the home links and exercises Back, Forward and reload. The following command builds the test image, starts the web service if needed and waits for it to serve HTTP before opening a browser.
 
 ```sh
 docker compose -f docker-compose.dev.yml run --rm --build e2e --project=chromium

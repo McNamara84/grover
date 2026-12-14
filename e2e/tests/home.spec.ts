@@ -105,35 +105,43 @@ test('hydrates the page and handles browser history', async ({ page }) => {
   await expect(paragraph).toBeVisible();
   await expect(paragraph).toHaveText(notice);
 
+  // GROVER has no form yet. Add a field to the current view to detect navigation that discards inputs.
+  await paragraph.evaluate(element => {
+    const input = document.createElement('input');
+    input.setAttribute('aria-label', 'Draft metadata');
+    element.after(input);
+  });
+  const draft = page.getByRole('textbox', { name: 'Draft metadata' });
+  await draft.fill('Draft project name');
+  const historyLength = await page.evaluate(() => history.length);
   const footer = page.getByRole('contentinfo');
-  const banner = page.getByRole('banner');
-  const heading = page.getByRole('heading', { name: 'Release notes for GROVER' });
-  await page.evaluate(() => performance.mark('before-changelog-click'));
-  await footer.getByRole('link', { name: /changelog$/ }).click();
-  await expect(page).toHaveURL(/\/changelog$/);
-  await expect(heading).toBeVisible();
-  await expect(footer).toHaveCount(1);
-  await expect(banner).toHaveCount(1);
-  // A full document navigation would discard this mark.
-  expect(await page.evaluate(() => performance.getEntriesByName('before-changelog-click').length)).toBe(1);
+  await footer.getByRole('button', { name: /changelog$/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Release notes for GROVER' });
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL('/');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(draft).toHaveValue('Draft project name');
+  expect(await page.evaluate(() => history.length)).toBe(historyLength);
 
-  await page.goBack();
-  await expect(paragraph).toHaveText(notice);
-  await expect(footer).toHaveCount(1);
-  await page.goForward();
+  await page.goto('/changelog');
+  await page.waitForFunction(() => performance.getEntriesByName('grover-history-ready').length > 0);
+  const banner = page.getByRole('banner');
+  const heading = page.getByRole('main').getByRole('heading', { name: 'Release notes for GROVER' });
   await expect(heading).toBeVisible();
-  await expect(footer).toHaveCount(1);
+  // A full document navigation would discard this mark.
+  await page.evaluate(() => performance.mark('before-home-click'));
 
   await page.getByRole('link', { name: 'Back to GROVER', exact: true }).click();
   await expect(page).toHaveURL('/');
   await expect(paragraph).toHaveText(notice);
-  expect(await page.evaluate(() => performance.getEntriesByName('before-changelog-click').length)).toBe(1);
+  expect(await page.evaluate(() => performance.getEntriesByName('before-home-click').length)).toBe(1);
   await page.goBack();
   await expect(heading).toBeVisible();
   await banner.getByRole('link', { name: 'GROVER home' }).click();
   await expect(page).toHaveURL('/');
   await expect(paragraph).toHaveText(notice);
-  expect(await page.evaluate(() => performance.getEntriesByName('before-changelog-click').length)).toBe(1);
+  expect(await page.evaluate(() => performance.getEntriesByName('before-home-click').length)).toBe(1);
   await page.goBack();
   await expect(heading).toBeVisible();
   await page.goForward();
