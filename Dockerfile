@@ -1,4 +1,4 @@
-FROM rust:1.100.0-trixie AS builder
+FROM rust:1.101.0-trixie AS builder
 
 ARG CARGO_LEPTOS_VERSION
 RUN rustup target add wasm32-unknown-unknown

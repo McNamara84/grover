@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-version=${1:-0.3.11}
+version=${1:-0.3.14}
 host=$(rustc -vV | sed -n 's/^host: //p')
 archive="cargo-leptos-${host}.tar.gz"
 release="https://github.com/leptos-rs/cargo-leptos/releases/download/v${version}"
