@@ -65,7 +65,7 @@ test.describe('shared footer without JavaScript', () => {
   });
 });
 
-test('the changelog dialog fits on a narrow screen and uses the home page colors', async ({ page }) => {
+test('the changelog dialog fits on a narrow screen and uses the page colors', async ({ page }) => {
   function readingColors(element: Element) {
     const text = getComputedStyle(element).color;
     for (let surface: Element | null = element; surface; surface = surface.parentElement) {
@@ -80,7 +80,7 @@ test('the changelog dialog fits on a narrow screen and uses the home page colors
   await page.setViewportSize({ width: 320, height: 240 });
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
-  const home = await page.getByRole('main').getByRole('paragraph').evaluate(readingColors);
+  const home = await page.getByRole('main').evaluate(readingColors);
   await page.getByRole('contentinfo').getByRole('button', { name: /changelog$/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Release notes for GROVER' });
   await expect(dialog).toBeInViewport({ ratio: 1 });
@@ -90,7 +90,8 @@ test('the changelog dialog fits on a narrow screen and uses the home page colors
 
 test('aligns the desktop footer with the reference on a short page', async ({ page }) => {
   await page.setViewportSize({ width: 1496, height: 700 });
-  await page.goto('/');
+  // The home page is taller than this window, so the check uses the short not-found page.
+  await page.goto('/browser-test-missing-page');
   const footer = page.getByRole('contentinfo');
   const box = await bounds(footer);
   expect(box.left).toBe(0);

@@ -21,6 +21,8 @@ The first development milestone is a working home page. The Rust workspace curre
 
 The shared header links to the GROVER home page, GFZ and GFZ Data Services. During the closed alpha, Feedback opens a new GitHub issue. External links in the header and footer open in a new tab. Help is currently disabled. [Header design in Figma](https://www.figma.com/design/uFt8cKD5bh29vxCkhX3JD8/GROVER?node-id=83-1054)
 
+The home page shows the layout of the first assistant step. Dashed placeholders mark where the content components will go, and a label at the bottom of the window names the active layout stage. The layout switches at 44, 75, 90 and 160 rem, which is 704, 1200, 1440 and 2560 px at the default text size. Phones and tablets show a stepper above a single column, laptops a sidebar, and ultrawide screens a third context column. Each of these thresholds appears once in the Step 1 section of [main.css](crates/igsn-web/style/main.css). [Step 1 design in Figma](https://www.figma.com/design/uFt8cKD5bh29vxCkhX3JD8/GROVER?node-id=70-31)
+
 The version button in the shared footer opens the release notes in a dialog. The `/changelog` page also serves the release notes directly. To document a new version, prepend a release to the list in [changelog.rs](crates/igsn-web/src/changelog.rs). Its version becomes the footer label. Leave the publication date unset while the release is in development.
 
 ## Local development
@@ -83,7 +85,7 @@ Before launching browsers, CI checks the Playwright configuration and test files
 docker compose -f docker-compose.dev.yml run --rm --no-deps --build --entrypoint npm e2e run check
 ```
 
-Playwright checks the home page notice, header and footer links, and keyboard navigation with JavaScript disabled. Header layout checks cover ultrawide desktops through 320 px phones, including enlarged text and the locally served logos and font. After hydration, the suite checks that the changelog dialog preserves page inputs. It also follows the home links and exercises Back, Forward and reload. The following command builds the test image, starts the web service if needed and waits for it to serve HTTP before opening a browser.
+Playwright checks the Step 1 placeholders, header and footer links, and keyboard navigation with JavaScript disabled. Layout checks for the header and the Step 1 page cover ultrawide desktops through 320 px phones, including enlarged text and the locally served logos and font. The Step 1 checks measure every layout stage at the first and last pixel of its range. After hydration, the suite checks that the changelog dialog preserves page inputs. It also follows the home links and exercises Back, Forward and reload. The following command builds the test image, starts the web service if needed and waits for it to serve HTTP before opening a browser.
 
 ```sh
 docker compose -f docker-compose.dev.yml run --rm --build e2e --project=chromium

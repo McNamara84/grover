@@ -7,10 +7,12 @@ use leptos_router::{
 mod changelog;
 mod footer;
 mod header;
+mod welcome;
 
 use changelog::ChangelogPage;
 use footer::Footer;
 use header::Header;
+use welcome::WelcomePage;
 
 #[component]
 pub fn App() -> impl IntoView {
@@ -19,20 +21,13 @@ pub fn App() -> impl IntoView {
             <Header/>
             <main>
                 <Routes fallback=|| page_notice("Page not found.")>
-                    <Route path=StaticSegment("") view=HomePage/>
+                    <Route path=StaticSegment("") view=WelcomePage/>
                     <Route path=StaticSegment("changelog") view=ChangelogPage/>
                 </Routes>
             </main>
             <Footer/>
         </Router>
     }
-}
-
-#[component]
-fn HomePage() -> impl IntoView {
-    page_notice(
-        "This is where GROVER is being developed - the Generator of Researcher-friendly, Ontology-aligned, Validated Excel templates for Research samples!",
-    )
 }
 
 fn page_notice(message: &'static str) -> impl IntoView {
