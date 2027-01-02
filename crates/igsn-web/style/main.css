@@ -225,6 +225,150 @@ main {
     line-height: 1.5;
 }
 
+/* Step 1 of the metadata assistant. The stage blocks below hold every breakpoint of this layout. */
+.wizard {
+    --layout-stage: "Phone";
+    --wizard-columns: minmax(0, 1fr);
+    --wizard-gap: 0px;
+    --wizard-padding: 16px 16px 32px;
+    --wizard-nav-height: 98px;
+    --wizard-context: none;
+    --overview-columns: minmax(0, 1fr);
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: var(--wizard-columns);
+    align-items: start;
+    gap: 24px var(--wizard-gap);
+    padding: var(--wizard-padding);
+    color: #171717;
+    font: 500 0.875rem/1.25rem "Instrument Sans", system-ui, sans-serif;
+}
+
+/* Tablet: the navigation stays above the content as a stepper. The header leaves its mobile form at the same width. */
+@media (width >= 44rem) {
+    .wizard {
+        --layout-stage: "Tablet";
+        --wizard-padding: 20px 20px 32px;
+        --overview-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* Laptop HD: the navigation becomes a narrow sidebar. */
+@media (width >= 75rem) {
+    .wizard {
+        --layout-stage: "Laptop HD";
+        --wizard-columns: 220px minmax(0, 1fr);
+        --wizard-gap: 20px;
+        --wizard-padding: 24px 24px 32px;
+        --wizard-nav-height: 528px;
+    }
+}
+
+@media (width >= 90rem) {
+    .wizard {
+        --layout-stage: "Laptop";
+        --wizard-columns: 260px minmax(0, 1fr);
+        --wizard-gap: 24px;
+        --wizard-padding: 32px 32px 48px;
+    }
+}
+
+/* Ultrawide: a context column joins, and the block is centred like the header at 2940px. */
+@media (width >= 160rem) {
+    .wizard {
+        --layout-stage: "Ultrawide";
+        --wizard-columns: 300px minmax(0, 5fr) minmax(0, 3fr);
+        --wizard-gap: 40px;
+        --wizard-padding: 48px max(32px, calc((100% - 2940px) / 2)) 64px;
+        --wizard-context: grid;
+    }
+}
+
+.wizard-main,
+.wizard-context,
+.welcome-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+}
+
+.wizard-context {
+    display: var(--wizard-context);
+}
+
+.welcome-overview {
+    grid-template-columns: var(--overview-columns);
+    gap: 16px;
+}
+
+/* Placeholders keep the heights of the Figma components until the real content exists. */
+.placeholder {
+    box-sizing: border-box;
+    padding: 11px 15px;
+    border: 1px dashed #71829b;
+    border-radius: 10px;
+    background: white;
+    overflow-wrap: anywhere;
+}
+
+.wizard-nav {
+    min-height: var(--wizard-nav-height);
+}
+
+.draft-bar {
+    min-height: 44px;
+}
+
+.welcome-intro {
+    min-height: 54px;
+}
+
+.welcome-banner {
+    min-height: 66px;
+}
+
+.welcome-overview > .placeholder {
+    min-height: 110px;
+}
+
+.welcome-session {
+    min-height: 268px;
+}
+
+.welcome-resources {
+    min-height: 152px;
+}
+
+.context-checklist {
+    min-height: 246px;
+}
+
+.context-draft {
+    min-height: 270px;
+}
+
+/* Names the active stage while the layout is tested on real devices. */
+.layout-stage {
+    position: fixed;
+    inset-block-end: 8px;
+    inset-inline-start: 50%;
+    z-index: 1;
+    margin: 0;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgb(23 23 23 / 85%);
+    color: white;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.layout-stage::after {
+    content: var(--layout-stage);
+}
+
 .site-footer {
     box-sizing: border-box;
     display: flex;

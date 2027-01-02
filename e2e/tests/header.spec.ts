@@ -49,7 +49,7 @@ test.describe('server-rendered header', () => {
 
       await header.getByRole('link', { name: 'GROVER home' }).click();
       await expect(page).toHaveURL('/');
-      await expect(page.getByRole('main')).toContainText('This is where GROVER is being developed');
+      await expect(page.getByRole('main').getByRole('navigation', { name: 'Metadata assistant' })).toBeVisible();
     });
   }
 });
