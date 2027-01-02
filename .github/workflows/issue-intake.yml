@@ -1,0 +1,31 @@
+name: Issue intake
+
+# Takes over the answers of a new issue form (area labels, Stakeholder field, initial
+# status) and keeps FAIR AIMS requirements out of milestones they were filed too late for.
+# GitHub runs this workflow from the default branch only.
+on:
+  issues:
+    types: [opened, milestoned, unlabeled, field_added]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  intake:
+    name: Apply form answers and the milestone rule
+    if: ${{ !github.event.issue.pull_request }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Apply form answers and the FAIR AIMS milestone rule
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          retries: 3
+          script: |
+            const { run } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/issue-intake.mjs`);
+            await run({ github, context, core });

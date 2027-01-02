@@ -1,0 +1,133 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in GROVER
+type: Bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use the page and step names shown in GROVER. Leave personal data and unpublished sample metadata out of screenshots and files.
+
+  # The intake workflow finds these two dropdowns by their labels.
+  # Keep the labels and the areas in step with .github/scripts/issue-form.mjs.
+  - type: dropdown
+    id: affected-areas
+    attributes:
+      label: Affected areas
+      description: Select all areas that apply. Your selections become issue labels. Leave blank if unsure.
+      multiple: true
+      options:
+        - Wizard
+        - Sample table
+        - Excel template
+        - Import
+        - Export
+        - Submission
+        - ROR & ORCID search
+        - Geo profile
+        - Drafts & autosave
+        - Accessibility
+        - Documentation
+
+  - type: dropdown
+    id: stakeholder
+    attributes:
+      label: Stakeholder
+      description: Select who reported the bug. This answer is public. Leave it blank if unsure, the maintainer sets it during triage.
+      multiple: false
+      options:
+        - All DataCurators
+        - Repository Manager
+        - IT Services
+        - Data Protection Officer
+        - DataHub
+        - EPOS MSL
+        - SysAdmin
+        - Head of Section
+        - Data Curator K
+        - Data Curator A
+        - Data Curator M
+        - FAIR AIMS
+
+  - type: input
+    id: affected-location
+    attributes:
+      label: Page or wizard step
+      description: Where did you notice the problem? Name the page or wizard step and the part of it you were using.
+      placeholder: Wizard, step 4, domain selection
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual-behavior
+    attributes:
+      label: Actual behavior
+      description: What happened?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps-to-reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Step-by-step instructions to reproduce the behavior.
+      placeholder: |
+        1. Open the wizard.
+        2. Choose a sample category.
+        3. Download the Excel template.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen?
+      placeholder: I expected...
+    validations:
+      required: true
+
+  - type: upload
+    id: files
+    attributes:
+      label: Screenshots and files
+      description: Attach screenshots, or the workbook or export that shows the problem. If GitHub rejects a file type, put the file into a .zip archive.
+    validations:
+      required: false
+
+  - type: textarea
+    id: errors
+    attributes:
+      label: Error messages
+      description: Paste any error message or console output here.
+      render: shell
+    validations:
+      required: false
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      description: Which browser and version are you using?
+    validations:
+      required: false
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      description: Where were you using GROVER when the problem occurred?
+      options:
+        - Stage
+        - Production
+        - Local
+        - Unknown
+    validations:
+      required: true
+
+  - type: input
+    id: grover-version
+    attributes:
+      label: GROVER version
+      description: The version button in the footer shows it.
+    validations:
+      required: false

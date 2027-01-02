@@ -1,0 +1,77 @@
+name: Feature Request
+description: Suggest a new feature or improvement for GROVER
+type: Feature
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use the page and step names shown in GROVER. Describe one request per issue.
+
+  # The intake workflow finds these two dropdowns by their labels.
+  # Keep the labels and the areas in step with .github/scripts/issue-form.mjs.
+  - type: dropdown
+    id: affected-areas
+    attributes:
+      label: Affected areas
+      description: Select all areas that apply. Your selections become issue labels. Leave blank if unsure.
+      multiple: true
+      options:
+        - Wizard
+        - Sample table
+        - Excel template
+        - Import
+        - Export
+        - Submission
+        - ROR & ORCID search
+        - Geo profile
+        - Drafts & autosave
+        - Accessibility
+        - Documentation
+
+  - type: dropdown
+    id: stakeholder
+    attributes:
+      label: Stakeholder
+      description: Select who requested the feature. This answer is public. Leave it blank if unsure, the maintainer sets it during triage.
+      multiple: false
+      options:
+        - All DataCurators
+        - Repository Manager
+        - IT Services
+        - Data Protection Officer
+        - DataHub
+        - EPOS MSL
+        - SysAdmin
+        - Head of Section
+        - Data Curator K
+        - Data Curator A
+        - Data Curator M
+        - FAIR AIMS
+
+  - type: textarea
+    id: user-story
+    attributes:
+      label: What would you like to do, and why?
+      description: Tell us who needs the change and what is difficult for them today.
+      placeholder: |
+        When I register a series of drill cores, I want to reuse the collector of the parent sample so that I do not have to enter it for every child sample.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: How would you know it works?
+      description: Give one example of what you would expect to see or be able to do.
+      placeholder: |
+        When I add a child sample, its collector is already filled in with the collector of the parent sample.
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional context
+      description: You can add a mockup, a link, an idea for a solution, or an alternative you have tried.
+    validations:
+      required: false
