@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { AREAS, areaLabels, parseSections, stakeholder } from './issue-form.mjs';
+import { AREAS, areaLabels, parseSections, reportsBug, stakeholder } from './issue-form.mjs';
 
 const submitted = [
   '### Stakeholder',
@@ -100,4 +100,20 @@ test('keeps the first answer when free text repeats a heading', () => {
   );
 
   assert.equal(stakeholder(sections), 'DataHub');
+});
+
+test('recognises a bug report by its steps to reproduce', () => {
+  const body = '### Stakeholder\n\nFAIR AIMS\n\n### Steps to reproduce\n\n1. Open the wizard.';
+
+  assert.equal(reportsBug(parseSections(body)), true);
+});
+
+test('does not take a requirement that mentions steps to reproduce for a bug report', () => {
+  const body = '### Stakeholder\n\nFAIR AIMS\n\n### Requirement\n\nSteps to reproduce are not needed.';
+
+  assert.equal(reportsBug(parseSections(body)), false);
+});
+
+test('does not take an issue without a body for a bug report', () => {
+  assert.equal(reportsBug(parseSections(null)), false);
 });

@@ -61,3 +61,14 @@ export function areaLabels(sections) {
 export function stakeholder(sections) {
   return sections.get('Stakeholder') || null;
 }
+
+/**
+ * Whether the answers come from the bug report form, the only form that asks for steps to
+ * reproduce. Needed while a new issue has no type yet: bugs are exempt from the milestone rule.
+ *
+ * @param {Map<string, string>} sections
+ * @returns {boolean}
+ */
+export function reportsBug(sections) {
+  return sections.has('Steps to reproduce');
+}

@@ -1,7 +1,7 @@
 // Takes over the answers of a new issue form and keeps FAIR AIMS requirements out of
 // milestones they were filed too late for. Called by .github/workflows/issue-intake.yml.
 
-import { areaLabels, parseSections, stakeholder } from './issue-form.mjs';
+import { areaLabels, parseSections, reportsBug, stakeholder } from './issue-form.mjs';
 import { decide } from './milestone-rule.mjs';
 
 export const FAIR_AIMS = 'FAIR AIMS';
@@ -9,6 +9,8 @@ export const EXCEPTION_LABEL = 'milestone exception';
 export const INITIAL_STATUS = 'Backlog';
 
 const STAKEHOLDER_FIELD = 'Stakeholder';
+
+const MISSING_FIELD = `Configure the ${STAKEHOLDER_FIELD} single-select issue field for the repository owner. Without it the workflow cannot tell which issues are FAIR AIMS requirements.`;
 
 const dueDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
@@ -54,9 +56,10 @@ function correctedComment({ running, earliest }, previous) {
  * @param {{action: string, number: number, body: string | null, label: string | null}} event
  *   the activity on the issue; `label` is the label an `unlabeled` event removed
  * @param {ReturnType<typeof createGateway>} gateway
+ * @param {(message: string) => void} [log] receives one line for each thing the run decides
  * @returns {Promise<string[]>} one message for each step that failed
  */
-export async function intake({ action, number, body, label }, gateway) {
+export async function intake({ action, number, body, label }, gateway, log = () => {}) {
   const failures = [];
   const attempt = async (what, step) => {
     try {
@@ -65,14 +68,19 @@ export async function intake({ action, number, body, label }, gateway) {
       failures.push(`${what}: ${error.message}`);
     }
   };
+  const say = message => log(`Issue #${number}, ${action}: ${message}`);
 
   if (action === 'unlabeled' && label !== EXCEPTION_LABEL) return failures;
 
   const issue = await gateway.readIssue(number);
-  let requestedBy = issue.stakeholder;
+  // Without the field no later run can tell which issues are FAIR AIMS requirements, so every run reports it.
+  if (!issue.hasStakeholderField) failures.push(MISSING_FIELD);
+  let chosenInForm = null;
+  let bugReportForm = false;
 
   if (action === 'opened') {
     const sections = parseSections(body);
+    bugReportForm = reportsBug(sections);
 
     const labels = areaLabels(sections);
     if (labels.length > 0) {
@@ -82,8 +90,10 @@ export async function intake({ action, number, body, label }, gateway) {
     const chosen = stakeholder(sections);
     if (chosen && !issue.stakeholder) {
       // The rule below follows the form even when the field cannot be written.
-      requestedBy = chosen;
-      await attempt('Setting the Stakeholder field failed', () => gateway.setStakeholder(number, chosen));
+      chosenInForm = chosen;
+      if (issue.hasStakeholderField) {
+        await attempt('Setting the Stakeholder field failed', () => gateway.setStakeholder(number, chosen));
+      }
     }
 
     await attempt('Setting the initial status failed', async () => {
@@ -91,26 +101,63 @@ export async function intake({ action, number, body, label }, gateway) {
     });
   }
 
-  if (requestedBy !== FAIR_AIMS || issue.type === 'Bug' || issue.labels.includes(EXCEPTION_LABEL)) return failures;
+  /** Why the rule leaves this reading of the issue alone, or null when it applies. */
+  const exemption = reading => {
+    const requestedBy = reading.stakeholder ?? chosenInForm;
+    if (requestedBy !== FAIR_AIMS) return `stakeholder ${requestedBy ?? 'not set'}`;
+    if (reading.type === 'Bug') return 'bugs are exempt';
+    // GitHub may not have applied the form's issue type yet, or at all for people without write access.
+    if (reading.type === null && bugReportForm) return 'bug reports are exempt';
+    if (reading.labels.includes(EXCEPTION_LABEL)) return `the ${EXCEPTION_LABEL} label is set`;
+    return null;
+  };
+
+  const exempt = exemption(issue);
+  if (exempt) {
+    say(`the milestone rule does not apply (${exempt}).`);
+    return failures;
+  }
 
   await attempt('Applying the milestone rule failed', async () => {
     const milestones = await gateway.listMilestones();
-    const decision = decide({
-      milestones,
-      createdAt: issue.createdAt,
-      assigned: issue.milestone,
-      assignWhenEmpty: action === 'opened',
-    });
+    const judge = reading =>
+      decide({
+        milestones,
+        createdAt: reading.createdAt,
+        assigned: reading.milestone,
+        assignWhenEmpty: action === 'opened',
+      });
+
+    let current = issue;
+    let decision = judge(current);
+    if (decision.action !== 'keep') {
+      // Another run or a maintainer may have changed the issue since it was read. Judge it
+      // again right before writing, so that two runs do not both move it and comment.
+      current = await gateway.readIssue(number);
+      const nowExempt = exemption(current);
+      if (nowExempt) {
+        say(`the milestone rule no longer applies (${nowExempt}).`);
+        return;
+      }
+      decision = judge(current);
+    }
+    say(`running ${decision.running?.title ?? 'none'}, earliest allowed ${decision.earliest?.title ?? 'none'}.`);
 
     if (decision.action === 'keep') {
-      if (action === 'opened' && issue.milestone === null) await gateway.comment(number, unscheduledComment(decision));
+      if (action === 'opened' && current.milestone === null) {
+        await gateway.comment(number, unscheduledComment(decision));
+        say('left without a milestone, explained in a comment.');
+      } else {
+        say('nothing to correct.');
+      }
       return;
     }
     await gateway.setMilestone(number, decision.target?.number ?? null);
-    const previous = milestones.find(milestone => milestone.number === issue.milestone);
+    say(decision.target ? `moved to ${decision.target.title}.` : 'removed from its milestone.');
+    const previous = milestones.find(milestone => milestone.number === current.milestone);
     await gateway.comment(
       number,
-      issue.milestone === null ? scheduledComment(decision) : correctedComment(decision, previous),
+      current.milestone === null ? scheduledComment(decision) : correctedComment(decision, previous),
     );
   });
 
@@ -168,14 +215,18 @@ export function createGateway({ github, context }) {
       const { repository } = await github.graphql(ISSUE_QUERY, { owner, repo, number });
       const issue = repository.issue;
       issueId = issue.id;
-      stakeholderField = repository.issueFields.nodes.find(field => field?.name === STAKEHOLDER_FIELD) ?? null;
-      const value = issue.issueFieldValues.nodes.find(candidate => candidate?.field?.name === STAKEHOLDER_FIELD);
+      // Both connections are null when the token may not see issue fields.
+      const fields = repository.issueFields?.nodes ?? [];
+      const values = issue.issueFieldValues?.nodes ?? [];
+      stakeholderField = fields.find(field => field?.name === STAKEHOLDER_FIELD) ?? null;
+      const value = values.find(candidate => candidate?.field?.name === STAKEHOLDER_FIELD);
       return {
         createdAt: issue.createdAt,
         type: issue.issueType?.name ?? null,
         milestone: issue.milestone?.number ?? null,
         labels: issue.labels.nodes.map(({ name }) => name),
         stakeholder: value?.name ?? null,
+        hasStakeholderField: stakeholderField !== null,
       };
     },
 
@@ -194,6 +245,7 @@ export function createGateway({ github, context }) {
         dueOn: milestone.due_on?.slice(0, 10) ?? null,
         state: milestone.state,
         closedAt: milestone.closed_at ?? null,
+        createdAt: milestone.created_at ?? null,
       }));
     },
 
@@ -203,9 +255,7 @@ export function createGateway({ github, context }) {
 
     /** @returns {Promise<boolean>} false when the field has no option of that name */
     async setStakeholder(_number, name) {
-      if (!stakeholderField) {
-        throw new Error(`Configure the ${STAKEHOLDER_FIELD} single-select issue field for the repository owner.`);
-      }
+      if (!stakeholderField) throw new Error(MISSING_FIELD);
       const option = stakeholderField.options.find(candidate => candidate.name === name);
       if (!option) return false;
       await github.graphql(SET_FIELD, {
@@ -236,6 +286,7 @@ export async function run({ github, context, core }) {
   const failures = await intake(
     { action, number: issue.number, body: issue.body ?? null, label: label?.name ?? null },
     createGateway({ github, context }),
+    message => core.info(message),
   );
   if (failures.length > 0) core.setFailed(failures.join('\n'));
 }

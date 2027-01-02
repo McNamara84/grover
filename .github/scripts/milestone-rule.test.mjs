@@ -103,6 +103,32 @@ test('does not count a milestone as running that was closed before the issue was
   assert.equal(runningMilestone(milestones, '2027-01-22T09:00:00Z').number, 3);
 });
 
+test('does not let a milestone that was planned later replace the running one', () => {
+  const hotfix = { ...open(8, 'Hotfix', '2027-01-15'), createdAt: '2027-01-10T09:00:00Z' };
+
+  const decision = decide({
+    milestones: [...plan(), hotfix],
+    createdAt: EARLY_JANUARY,
+    assigned: 2,
+    assignWhenEmpty: false,
+  });
+
+  assert.deepEqual(numbers(decision), { action: 'assign', running: 2, earliest: 3, target: 3 });
+});
+
+test('accepts a milestone that was planned later when it comes after the running one', () => {
+  const interim = { ...open(9, 'Interim', '2027-02-01'), createdAt: '2027-01-10T09:00:00Z' };
+
+  const decision = decide({
+    milestones: [...plan(), interim],
+    createdAt: EARLY_JANUARY,
+    assigned: 2,
+    assignWhenEmpty: false,
+  });
+
+  assert.deepEqual(numbers(decision), { action: 'assign', running: 2, earliest: 9, target: 9 });
+});
+
 test('leaves a new requirement without a milestone when no later one is planned', () => {
   const decision = decide({
     milestones: plan(),

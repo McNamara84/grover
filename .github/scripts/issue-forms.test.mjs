@@ -5,9 +5,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { AREAS } from './issue-form.mjs';
+import { AREAS, reportsBug } from './issue-form.mjs';
 
 const FORMS = ['bug_report.yml', 'feature_request.yml', 'fair_aims_requirement.yml'];
+
+// Bugs are exempt from the milestone rule, so a form with the wrong type would switch the rule off or on.
+const TYPES = { 'bug_report.yml': 'Bug', 'feature_request.yml': 'Feature', 'fair_aims_requirement.yml': 'Feature' };
 
 // The options of the Stakeholder issue field of the repository owner, in its order.
 const STAKEHOLDERS = [
@@ -73,9 +76,12 @@ for (const form of FORMS) {
     assert.ok(ids.length > 2);
   });
 
-  test(`${form} is indented with spaces and sets an issue type`, () => {
+  test(`${form} is indented with spaces`, () => {
     assert.ok(!read(form).includes('\t'));
-    assert.match(read(form), /^type: (Bug|Feature)$/mu);
+  });
+
+  test(`${form} sets the issue type ${TYPES[form]}`, () => {
+    assert.equal(/^type: (.+)$/mu.exec(read(form))?.[1], TYPES[form]);
   });
 }
 
@@ -90,4 +96,10 @@ test('the FAIR AIMS form always records FAIR AIMS as the stakeholder', () => {
 
 test('blank issues are closed to people without write access', () => {
   assert.match(read('config.yml'), /^blank_issues_enabled: false$/mu);
+});
+
+test('only the bug report asks for steps to reproduce, which is how the intake script recognises it', () => {
+  const recognisedAsBug = form => reportsBug(new Map(fields(read(form)).map(({ label }) => [label, ''])));
+
+  assert.deepEqual(FORMS.filter(recognisedAsBug), ['bug_report.yml']);
 });

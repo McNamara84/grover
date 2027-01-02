@@ -23,13 +23,20 @@ const STAKEHOLDER_FIELD = {
 const milestone = (number, title, due) => ({
   number,
   title,
-  due_on: `${due}T00:00:00Z`,
+  due_on: due && `${due}T00:00:00Z`,
   state: 'open',
   closed_at: null,
+  created_at: '2026-12-01T08:00:00Z',
 });
 
+const PLAN = [
+  milestone(2, 'Core MVP on Stage', '2027-01-27'),
+  milestone(3, 'Geo profile integrated', '2027-02-09'),
+  milestone(6, 'v1.0.0b - Public Beta', '2027-06-02'),
+];
+
 /** Answers like GitHub for one issue and records every request that changes something. */
-function fakeClient({ issue = {}, fields = [{}, STAKEHOLDER_FIELD], statuses } = {}) {
+function fakeClient({ issue = {}, fields = [{}, STAKEHOLDER_FIELD], statuses, milestones = PLAN } = {}) {
   const changes = [];
   const record = name => async parameters => void changes.push([name, parameters]);
   const listMilestones = Symbol('listMilestones');
@@ -57,7 +64,7 @@ function fakeClient({ issue = {}, fields = [{}, STAKEHOLDER_FIELD], statuses } =
           },
         };
       }
-      return { repository: { issueFields: { nodes: fields }, issue: stored } };
+      return { repository: { issueFields: fields && { nodes: fields }, issue: stored } };
     },
     rest: {
       issues: {
@@ -70,15 +77,13 @@ function fakeClient({ issue = {}, fields = [{}, STAKEHOLDER_FIELD], statuses } =
     async paginate(endpoint, parameters) {
       assert.equal(endpoint, listMilestones);
       assert.deepEqual(parameters, { ...REPO, state: 'all', per_page: 100 });
-      return [
-        milestone(2, 'Core MVP on Stage', '2027-01-27'),
-        milestone(3, 'Geo profile integrated', '2027-02-09'),
-        milestone(6, 'v1.0.0b - Public Beta', '2027-06-02'),
-      ];
+      return milestones;
     },
   };
   const failed = [];
-  return { github, core: { setFailed: message => failed.push(message) }, changes, failed };
+  const logged = [];
+  const core = { setFailed: message => failed.push(message), info: message => logged.push(message) };
+  return { github, core, changes, failed, logged };
 }
 
 const event = (action, extra = {}) => ({
@@ -199,4 +204,97 @@ test('an issue without a body is read as an issue without form answers', async (
 
   assert.deepEqual(client.changes, []);
   assert.deepEqual(client.failed, []);
+});
+
+const inCoreMvp = { issueFieldValues: { nodes: [fairAimsValue] }, milestone: { number: 2 } };
+const movedToGeoProfile = ['update', { ...REPO, issue_number: ISSUE, milestone: 3 }];
+
+test('a milestone closed after the issue was filed still counts as the one in progress', async () => {
+  const [coreMvp, ...later] = PLAN;
+  const client = fakeClient({
+    issue: inCoreMvp,
+    milestones: [{ ...coreMvp, state: 'closed', closed_at: '2027-01-20T10:00:00Z' }, ...later],
+  });
+
+  await run({ github: client.github, core: client.core, context: event('milestoned') });
+
+  assert.deepEqual(client.changes[0], movedToGeoProfile);
+});
+
+test('a milestone closed before the issue was filed is not the one in progress', async () => {
+  const abandoned = {
+    ...milestone(1, 'v0.1 - Basic Project Setup', '2027-01-05'),
+    state: 'closed',
+    closed_at: '2026-12-20T10:00:00Z',
+  };
+  const client = fakeClient({ issue: inCoreMvp, milestones: [abandoned, ...PLAN] });
+
+  await run({ github: client.github, core: client.core, context: event('milestoned') });
+
+  assert.deepEqual(client.changes[0], movedToGeoProfile);
+});
+
+test('a milestone planned after the issue was filed is not the one in progress', async () => {
+  const hotfix = { ...milestone(8, 'Hotfix', '2027-01-15'), created_at: '2027-01-10T09:00:00Z' };
+  const client = fakeClient({ issue: inCoreMvp, milestones: [...PLAN, hotfix] });
+
+  await run({ github: client.github, core: client.core, context: event('milestoned') });
+
+  assert.deepEqual(client.changes[0], movedToGeoProfile);
+});
+
+test('a milestone without a due date is allowed', async () => {
+  const client = fakeClient({
+    issue: { ...inCoreMvp, milestone: { number: 9 } },
+    milestones: [...PLAN, milestone(9, 'Someday', null)],
+  });
+
+  await run({ github: client.github, core: client.core, context: event('milestoned') });
+
+  assert.deepEqual(client.changes, []);
+  assert.deepEqual(client.failed, []);
+});
+
+test('a requirement in the last milestone it was filed during is taken out of it', async () => {
+  const client = fakeClient({
+    issue: { ...inCoreMvp, createdAt: '2027-03-01T10:00:00Z', milestone: { number: 6 } },
+  });
+
+  await run({ github: client.github, core: client.core, context: event('milestoned') });
+
+  assert.deepEqual(client.changes[0], ['update', { ...REPO, issue_number: ISSUE, milestone: null }]);
+  assert.match(client.changes[1][1].body, /removed from \*\*v1\.0\.0b - Public Beta\*\*/u);
+});
+
+test('a new requirement without an issue type is scheduled all the same', async () => {
+  const client = fakeClient({ issue: { issueType: null } });
+
+  await run({ github: client.github, core: client.core, context: event('opened') });
+
+  assert.deepEqual(client.failed, []);
+  assert.deepEqual(
+    client.changes.find(([name]) => name === 'update'),
+    movedToGeoProfile,
+  );
+});
+
+test('issue fields the token may not see fail the run but not the labels and the milestone rule', async () => {
+  const client = fakeClient({ fields: null, issue: { issueFieldValues: null } });
+
+  await run({ github: client.github, core: client.core, context: event('opened') });
+
+  assert.equal(client.failed.length, 1);
+  assert.match(client.failed[0], /Configure the Stakeholder single-select issue field/u);
+  assert.deepEqual(
+    client.changes.map(([name]) => name),
+    ['addLabels', 'update', 'createComment'],
+  );
+});
+
+test('a run says in the workflow log what it decided', async () => {
+  const client = fakeClient({ issue: inCoreMvp });
+
+  await run({ github: client.github, core: client.core, context: event('milestoned') });
+
+  assert.ok(client.logged.includes('Issue #12, milestoned: moved to Geo profile integrated.'), client.logged.join('\n'));
 });

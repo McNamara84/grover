@@ -8,6 +8,7 @@
  * @property {string | null} dueOn due date as YYYY-MM-DD
  * @property {'open' | 'closed'} state
  * @property {string | null} closedAt ISO timestamp
+ * @property {string | null} [createdAt] ISO timestamp
  */
 
 const berlinDay = new Intl.DateTimeFormat('en-CA', {
@@ -28,9 +29,14 @@ const byDueDate = (a, b) => a.dueOn.localeCompare(b.dueOn) || a.number - b.numbe
 const wasOpenAt = (milestone, time) =>
   milestone.state === 'open' || (milestone.closedAt !== null && Date.parse(milestone.closedAt) > Date.parse(time));
 
+// A milestone planned after the issue was filed must not take the place of the one that was
+// running then, or the earliest allowed milestone would move.
+const existedAt = (milestone, time) =>
+  !milestone.createdAt || Date.parse(milestone.createdAt) <= Date.parse(time);
+
 /**
- * The milestone an issue filed at `createdAt` was competing with: the first one that was
- * open then and due that day or later. Overdue milestones and those without a due date never run.
+ * The milestone an issue filed at `createdAt` was competing with: the first one that existed
+ * and was open then and due that day or later. Overdue milestones and those without a due date never run.
  *
  * @param {Milestone[]} milestones
  * @param {string} createdAt ISO timestamp
@@ -39,7 +45,11 @@ const wasOpenAt = (milestone, time) =>
 export function runningMilestone(milestones, createdAt) {
   const day = berlinDate(createdAt);
   const candidates = milestones.filter(
-    milestone => milestone.dueOn && milestone.dueOn >= day && wasOpenAt(milestone, createdAt),
+    milestone =>
+      milestone.dueOn &&
+      milestone.dueOn >= day &&
+      existedAt(milestone, createdAt) &&
+      wasOpenAt(milestone, createdAt),
   );
   return candidates.sort(byDueDate)[0] ?? null;
 }

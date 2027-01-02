@@ -24,22 +24,29 @@ const form = ({ stakeholder = FAIR_AIMS, areas = 'Wizard' } = {}) =>
  * Stands in for GitHub: answers reads from the given issue and records every call.
  * Calls named in `failing` throw, as an unavailable API would.
  */
-function fakeGitHub({ issue = {}, status = 'Backlog', failing = [] } = {}) {
+function fakeGitHub({ issue = {}, later = null, status = 'Backlog', failing = [] } = {}) {
   const calls = [];
   const call = (name, answer) => async (...args) => {
     calls.push([name, ...args]);
     if (failing.includes(name)) throw new Error(`${name} is unavailable`);
     return answer;
   };
+  const stored = {
+    createdAt: '2027-01-02T10:00:00Z',
+    type: 'Feature',
+    milestone: null,
+    labels: [],
+    stakeholder: null,
+    hasStakeholderField: true,
+    ...issue,
+  };
   const gateway = {
-    readIssue: call('readIssue', {
-      createdAt: '2027-01-02T10:00:00Z',
-      type: 'Feature',
-      milestone: null,
-      labels: [],
-      stakeholder: null,
-      ...issue,
-    }),
+    // `later` is what GitHub answers from the second read on, as if someone changed the issue meanwhile.
+    async readIssue(...args) {
+      calls.push(['readIssue', ...args]);
+      const first = calls.filter(([name]) => name === 'readIssue').length === 1;
+      return first || later === null ? stored : { ...stored, ...later };
+    },
     readStatus: call('readStatus', status),
     listMilestones: call('listMilestones', MILESTONES),
     addLabels: call('addLabels'),
@@ -56,6 +63,9 @@ function fakeGitHub({ issue = {}, status = 'Backlog', failing = [] } = {}) {
     comments: () => calls.filter(([name]) => name === 'comment').map(([, , text]) => text),
   };
 }
+
+const bugReport =
+  '### Stakeholder\n\nFAIR AIMS\n\n### Affected areas\n\nWizard\n\n### Steps to reproduce\n\n1. Open the wizard.';
 
 const opened = (body = form()) => ({ action: 'opened', number: ISSUE, body, label: null });
 const milestoned = () => ({ action: 'milestoned', number: ISSUE, body: form(), label: null });
@@ -186,6 +196,79 @@ test('does not look at milestones of issues from other stakeholders', async () =
   );
 });
 
+test('leaves the milestone alone when another run has already corrected it', async () => {
+  const github = fakeGitHub({ issue: { stakeholder: FAIR_AIMS, milestone: 2 }, later: { milestone: 3 } });
+
+  const failures = await intake(milestoned(), github.gateway);
+
+  assert.deepEqual(failures, []);
+  assert.deepEqual(github.writes(), []);
+});
+
+test('respects an exception that was granted while the run was in flight', async () => {
+  const github = fakeGitHub({
+    issue: { stakeholder: FAIR_AIMS, milestone: 2 },
+    later: { labels: [EXCEPTION_LABEL] },
+  });
+
+  await intake(milestoned(), github.gateway);
+
+  assert.deepEqual(github.writes(), []);
+});
+
+test('keeps a milestone a maintainer set while the new issue was being processed', async () => {
+  const github = fakeGitHub({ later: { stakeholder: FAIR_AIMS, milestone: 5 } });
+
+  await intake(opened(), github.gateway);
+
+  assert.deepEqual(
+    github.writes().map(([name]) => name),
+    ['addLabels', 'setStakeholder'],
+  );
+});
+
+test('reports a missing Stakeholder field on every run, because the rule cannot see its issues', async () => {
+  const github = fakeGitHub({ issue: { hasStakeholderField: false, milestone: 2 } });
+
+  const failures = await intake(milestoned(), github.gateway);
+
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /Configure the Stakeholder single-select issue field/u);
+  assert.deepEqual(github.writes(), []);
+});
+
+test('still labels and schedules a new requirement when the Stakeholder field is missing', async () => {
+  const github = fakeGitHub({ issue: { hasStakeholderField: false } });
+
+  const failures = await intake(opened(), github.gateway);
+
+  assert.equal(failures.length, 1);
+  assert.deepEqual(
+    github.writes().map(([name]) => name),
+    ['addLabels', 'setMilestone', 'comment'],
+  );
+});
+
+test('says in the log why a run changed nothing', async () => {
+  const github = fakeGitHub({ issue: { stakeholder: 'DataHub', milestone: 2 } });
+  const log = [];
+
+  await intake(milestoned(), github.gateway, line => log.push(line));
+
+  assert.match(log.join('\n'), /stakeholder DataHub/u);
+  assert.match(log.join('\n'), /does not apply/u);
+});
+
+test('says in the log which milestones it compared and what it did', async () => {
+  const github = fakeGitHub({ issue: { stakeholder: FAIR_AIMS, milestone: 2 } });
+  const log = [];
+
+  await intake(milestoned(), github.gateway, line => log.push(line));
+
+  assert.match(log.join('\n'), /running Core MVP on Stage/u);
+  assert.match(log.join('\n'), /moved to Geo profile integrated/u);
+});
+
 test('ignores the removal of any label but the exception', async () => {
   const github = fakeGitHub({ issue: { stakeholder: FAIR_AIMS, milestone: 2 } });
 
@@ -279,4 +362,38 @@ test('reports a failed milestone change instead of hiding it', async () => {
   assert.equal(failures.length, 1);
   assert.match(failures[0], /milestone/iu);
   assert.deepEqual(github.comments(), []);
+});
+
+test('does not schedule a bug report that arrives without its issue type', async () => {
+  const github = fakeGitHub({ issue: { type: null } });
+
+  const failures = await intake(opened(bugReport), github.gateway);
+
+  assert.deepEqual(failures, []);
+  assert.deepEqual(
+    github.writes().map(([name]) => name),
+    ['addLabels', 'setStakeholder'],
+  );
+});
+
+test('schedules a requirement that arrives without an issue type', async () => {
+  const github = fakeGitHub({ issue: { type: null } });
+
+  await intake(opened(), github.gateway);
+
+  assert.deepEqual(
+    github.writes().map(([name]) => name),
+    ['addLabels', 'setStakeholder', 'setMilestone', 'comment'],
+  );
+});
+
+test('follows the issue type rather than the form once the issue has one', async () => {
+  const github = fakeGitHub({ issue: { type: 'Feature' } });
+
+  await intake(opened(bugReport), github.gateway);
+
+  assert.deepEqual(
+    github.writes().map(([name]) => name),
+    ['addLabels', 'setStakeholder', 'setMilestone', 'comment'],
+  );
 });
