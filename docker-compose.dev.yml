@@ -6,6 +6,10 @@ services:
   web:
     build: *rust-build
     init: true
+    networks:
+      default:
+        # Browsers force HTTPS on the .web TLD, so the E2E tests cannot use the service name.
+        aliases: [grover.test]
     environment:
       LEPTOS_SITE_ADDR: "0.0.0.0:3000"
     ports:
@@ -58,7 +62,7 @@ services:
       web:
         condition: service_healthy
     environment:
-      PLAYWRIGHT_BASE_URL: http://web:3000
+      PLAYWRIGHT_BASE_URL: http://grover.test:3000
       CI: ${CI:-}
     volumes:
       - ./target/playwright:/tests/test-results

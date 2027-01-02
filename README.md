@@ -1,6 +1,6 @@
 # GROVER
 
-[![Rust](https://img.shields.io/badge/Rust-1.100.0-382e2a?logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![Rust](https://img.shields.io/badge/Rust-1.101.0-382e2a?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![Axum](https://img.shields.io/badge/Axum-0.8-445469)](https://docs.rs/axum/)
 [![Tokio](https://img.shields.io/badge/Tokio-1-364552)](https://tokio.rs/)
 [![Leptos](https://img.shields.io/badge/Leptos-0.8-a44228)](https://leptos.dev/)

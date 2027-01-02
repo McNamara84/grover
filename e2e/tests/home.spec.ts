@@ -45,10 +45,9 @@ test('loads the local header artwork and font when the viewport changes', async 
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
   const logo = page.getByRole('banner').getByRole('img', { name: 'GFZ Helmholtz Centre for Geosciences' });
-  const selectedLogo = () => logo.evaluate(element => new URL((element as HTMLImageElement).currentSrc).pathname);
-  await expect.poll(selectedLogo).toBe('/brand/gfz-en.svg');
+  await expect(logo).toHaveJSProperty('currentSrc', `${origin}/brand/gfz-en.svg`);
   await page.setViewportSize({ width: 820, height: 800 });
-  await expect.poll(selectedLogo).toBe('/brand/gfz-small.svg');
+  await expect(logo).toHaveJSProperty('currentSrc', `${origin}/brand/gfz-small.svg`);
   await logo.evaluate(element => (element as HTMLImageElement).decode());
   for (const name of ['gfz-en', 'gfz-small', 'gfz-data-services']) {
     expect(assets.get(`/brand/${name}.svg`)).toBe('image/svg+xml');

@@ -1,7 +1,7 @@
 services:
   grover-web:
     # deploy/stage replaces this marker with the tested GHCR digest.
-    image: ghcr.io/mcnamara84/grover@sha256:1ab877c949a3ae011003272a627035a7b7261906e95cc3a538807179982131b1
+    image: ghcr.io/mcnamara84/grover@sha256:6e38b9281e7e2c22b997e8c66eecb40f21d9ca35abf23c97a6ac2a210d74731f
     pull_policy: always
     init: true
     restart: unless-stopped
