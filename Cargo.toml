@@ -9,3 +9,4 @@ lib-package = "igsn-web"
 bin-features = ["ssr"]
 lib-features = ["hydrate"]
 style-file = "crates/igsn-web/style/main.css"
+assets-dir = "crates/igsn-web/public"
