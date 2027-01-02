@@ -1,0 +1,97 @@
+name: FAIR AIMS Requirement
+description: Record a requirement of the FAIR AIMS project for GROVER
+type: Feature
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is for members of the FAIR AIMS project. Describe one requirement per issue. To report something that does not work, use the Bug Report form instead.
+
+        **Scheduling:** A new requirement is scheduled for the milestone after the one in progress when it is filed, at the earliest. A workflow assigns that milestone and explains it in a comment. The maintainer confirms the schedule during triage.
+
+  # The intake workflow finds these two dropdowns by their labels.
+  # Keep the labels and the areas in step with .github/scripts/issue-form.mjs.
+  - type: dropdown
+    id: stakeholder
+    attributes:
+      label: Stakeholder
+      description: Requirements filed with this form are recorded for FAIR AIMS.
+      multiple: false
+      options:
+        - FAIR AIMS
+      default: 0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: affected-areas
+    attributes:
+      label: Affected areas
+      description: Select all areas that apply. Your selections become issue labels. Leave blank if unsure.
+      multiple: true
+      options:
+        - Wizard
+        - Sample table
+        - Excel template
+        - Import
+        - Export
+        - Submission
+        - ROR & ORCID search
+        - Geo profile
+        - Drafts & autosave
+        - Accessibility
+        - Documentation
+
+  - type: textarea
+    id: requirement
+    attributes:
+      label: Requirement
+      description: What must GROVER do or support? Describe the requirement, not its implementation.
+    validations:
+      required: true
+
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: Where does the requirement come from? Name the deliverable, schema element, XSD version or document, and link it if you can.
+      placeholder: FAIR AIMS D2, IGSN Core Schema 2.0, element sampleType
+    validations:
+      required: true
+
+  - type: dropdown
+    id: affected-profile
+    attributes:
+      label: Affected profile
+      description: Which part of the metadata schema does the requirement concern?
+      multiple: true
+      options:
+        - IGSN Core Schema 2.0
+        - Geo profile
+        - Other or not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance-criterion
+    attributes:
+      label: Acceptance criterion
+      description: How can we check that the requirement is met? Give one concrete example.
+    validations:
+      required: true
+
+  - type: upload
+    id: files
+    attributes:
+      label: Schema files and examples
+      description: Attach the schema, an example record or a spreadsheet if it helps. If GitHub rejects a file type, put the file into a .zip archive.
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional context
+      description: Anything else we should know, such as a deadline set by a deliverable.
+    validations:
+      required: false
