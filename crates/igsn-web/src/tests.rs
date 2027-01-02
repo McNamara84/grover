@@ -21,10 +21,34 @@ async fn initial_html(path: &str, expected_status: StatusCode) -> String {
 }
 
 #[tokio::test]
-async fn home_serves_the_development_notice_in_the_initial_html() {
+async fn home_serves_the_step_1_placeholders_in_the_initial_html() {
     let html = initial_html("/", StatusCode::OK).await;
     assert!(html.contains("<title>GROVER</title>"));
-    assert!(html.contains("<p>This is where GROVER is being developed - the Generator of Researcher-friendly, Ontology-aligned, Validated Excel templates for Research samples!</p>"));
+    assert!(!html.contains("This is where GROVER is being developed"));
+    let (_, after_header) = html.split_once("<main>").unwrap();
+    let (main, _) = after_header.split_once("</main>").unwrap();
+    assert!(main.contains(r#"aria-label="Metadata assistant""#));
+    assert!(main.contains(r#"aria-label="Context""#));
+    let mut rest = main;
+    for name in [
+        "Metadata Assistant",
+        "Draft bar",
+        "Intro",
+        "Info banner",
+        "Overview card 1",
+        "Overview card 2",
+        "Overview card 3",
+        "Start a new metadata session",
+        "Resources",
+        "Before you start",
+        "Draft in this browser",
+    ] {
+        let (_, after) = rest
+            .split_once(&format!(">{name}<"))
+            .unwrap_or_else(|| panic!("{name} is missing or out of order"));
+        rest = after;
+    }
+    assert_eq!(main.matches(r#"class="placeholder"#).count(), 11);
 }
 
 #[tokio::test]
