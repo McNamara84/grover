@@ -1,6 +1,9 @@
 services:
   web:
     image: ${GROVER_TEST_IMAGE:?Set GROVER_TEST_IMAGE to the release image to test}
+    networks:
+      default:
+        aliases: [grover.test]
 
   e2e:
     extends:
